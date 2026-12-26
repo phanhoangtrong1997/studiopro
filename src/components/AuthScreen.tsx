@@ -1,9 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  getRedirectResult,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+} from 'firebase/auth';
 import { Lock, Mail, Phone, Store } from 'lucide-react';
 import { APP_VERSION } from '../constants/packages';
 import {
+  auth,
   loginWithEmail,
-  loginWithGoogle,
   registerWithEmail,
 } from '../lib/firebase';
 import { formatPhoneVN } from '../lib/utils';
@@ -23,15 +29,62 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onRegisteredProfile }) =
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Bắt kết quả/lỗi trả về nếu trình duyệt dùng cơ chế chuyển hướng (signInWithRedirect)
+  useEffect(() => {
+    let active = true;
+    getRedirectResult(auth).catch((err: unknown) => {
+      if (!active) return;
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/unauthorized-domain') {
+        setErrorMsg(
+          'Tên miền này chưa được thêm vào Authorized domains trong Firebase Authentication.'
+        );
+      } else if (code === 'auth/account-exists-with-different-credential') {
+        setErrorMsg(
+          'Email này đã đăng ký bằng mật khẩu. Vui lòng đăng nhập bằng Email & Mật khẩu bên dưới.'
+        );
+      } else if (code && code !== 'auth/no-auth-event') {
+        setErrorMsg('Không thể hoàn tất đăng nhập Google. Vui lòng thử lại.');
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
     setLoading(true);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
     try {
-      await loginWithGoogle();
-    } catch (err) {
+      await signInWithPopup(auth, provider);
+    } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/popup-closed-by-user') {
+
+      // Tự động chuyển sang đăng nhập cùng tab nếu Cốc Cốc / điện thoại chặn Pop-up
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch {
+          setErrorMsg('Không thể chuyển hướng sang trang đăng nhập Google. Vui lòng thử lại.');
+        }
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
         setErrorMsg('Bạn đã đóng cửa sổ đăng nhập Google.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setErrorMsg(
+          'Tên miền này chưa được thêm vào Authorized domains trong Firebase Authentication.'
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setErrorMsg('Lỗi kết nối mạng. Vui lòng kiểm tra Internet và thử lại.');
       } else {
         setErrorMsg('Không thể đăng nhập bằng Google. Vui lòng thử lại.');
       }
