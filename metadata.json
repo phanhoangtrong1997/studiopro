@@ -1,0 +1,6 @@
+{
+  "name": "Studio Wedding Pro",
+  "description": "Ứng dụng quản lý Show Cưới, Sổ Thu Chi, Bảng Giá Gói Chụp & Xuất Phiếu A5 VietQR dành riêng cho Studio và Thợ Chụp Ảnh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

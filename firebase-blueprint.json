@@ -1,0 +1,542 @@
+{
+  "entities": {
+    "StudioAccount": {
+      "title": "StudioAccount",
+      "description": "Hồ sơ tài khoản Studio, trạng thái dùng thử và bản quyền SaaS.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID của chủ Studio",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email đăng nhập của Studio",
+          "maxLength": 200
+        },
+        "studioName": {
+          "type": "string",
+          "description": "Tên Studio / Thương hiệu hiển thị",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Số điện thoại liên hệ của Studio",
+          "maxLength": 32
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "trial", "monthly", "yearly", "lifetime"],
+          "description": "Gói bản quyền hiện tại"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm hết hạn bản quyền (Firestore Timestamp)"
+        },
+        "isLocked": {
+          "type": "boolean",
+          "description": "Trạng thái khóa tài khoản bởi Admin"
+        },
+        "seededPackages": {
+          "type": "boolean",
+          "description": "Đã nạp 21 gói mặc định hay chưa"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời gian khởi tạo tài khoản"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời gian đăng nhập gần nhất"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời gian cập nhật gần nhất"
+        }
+      },
+      "required": ["uid", "email", "studioName", "phone", "plan", "expiresAt", "isLocked", "seededPackages", "createdAt", "updatedAt"]
+    },
+    "StudioSettings": {
+      "title": "StudioSettings",
+      "description": "Cài đặt thương hiệu và tài khoản ngân hàng VietQR của Studio.",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "bankCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "bankName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "accountNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "accountHolder": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "defaultCalendarId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "autoSyncGoogleCalendar": {
+          "type": "boolean",
+          "description": "Tự động đẩy lên Google Lịch khi tạo hoặc sửa Show"
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "Logo / ảnh đại diện thương hiệu dạng Base64 Data URL (nén tối đa 300x300px, < 100KB)",
+          "maxLength": 140000,
+          "pattern": "^$|^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["brandName", "phone", "bankCode", "bankName", "accountNumber", "accountHolder", "defaultCalendarId", "updatedAt"]
+    },
+    "ShowRecord": {
+      "title": "ShowRecord",
+      "description": "Show chụp ảnh / quay phim cưới hoặc show gia công của Studio.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["wedding", "subcontract"]
+        },
+        "tenKhach": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sdt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "ngayChup": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 16
+        },
+        "gioBatDau": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "gioKetThuc": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "diaDiem": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "linkMap": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "goiChup": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "tongTien": {
+          "type": "number"
+        },
+        "daThanhToan": {
+          "type": "number"
+        },
+        "trangThai": {
+          "type": "string",
+          "enum": ["Đã cọc", "Đã chụp", "Đã giao file (Chưa tất toán)", "Hoàn tất", "Hủy"]
+        },
+        "ghiChu": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "googleCalendarEventIds": {
+          "type": "array",
+          "description": "Danh sách ID sự kiện Google Calendar đã đồng bộ theo từng ngày chụp (chống tạo trùng)."
+        },
+        "ngayTao": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "thoChup": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "sanPham": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "lichChiTiet": {
+          "type": "array",
+          "description": "Lịch trình theo từng ngày (hỗ trợ trường price tùy chọn cho giá gói từng ngày)."
+        },
+        "tongChiTho": {
+          "type": "number"
+        },
+        "conChuaChiTho": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id", "ownerUid", "mode", "tenKhach", "sdt", "ngayChup", "gioBatDau", "gioKetThuc",
+        "diaDiem", "linkMap", "goiChup", "tongTien", "daThanhToan", "trangThai",
+        "ghiChu", "eventId", "ngayTao", "thoChup", "sanPham", "lichChiTiet",
+        "tongChiTho", "conChuaChiTho", "createdAt", "updatedAt"
+      ]
+    },
+    "TransactionRecord": {
+      "title": "TransactionRecord",
+      "description": "Bản ghi khoản Thu hoặc khoản Chi trong Sổ Thu Chi.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ngay": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 16
+        },
+        "loai": {
+          "type": "string",
+          "enum": ["Thu", "Chi"]
+        },
+        "hangMuc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "soTien": {
+          "type": "number"
+        },
+        "showId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "tenShow": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "ghiChu": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "ngay", "loai", "hangMuc", "soTien", "showId", "tenShow", "ghiChu", "createdAt", "updatedAt"]
+    },
+    "PackageRecord": {
+      "title": "PackageRecord",
+      "description": "Gói dịch vụ chụp ảnh / quay phim của Studio.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tenGoi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "giaMacDinh": {
+          "type": "number"
+        },
+        "sanPham": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "tenGoi", "giaMacDinh", "sanPham", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "BillingConfig": {
+      "title": "BillingConfig",
+      "description": "Cấu hình tài khoản ngân hàng nhận VietQR gia hạn bản quyền của Super Admin.",
+      "type": "object",
+      "properties": {
+        "bankCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "bankName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "accountNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "accountHolder": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["bankCode", "bankName", "accountNumber", "accountHolder", "updatedAt"]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "Yêu cầu nâng cấp gói và xác nhận chuyển khoản VietQR chờ Super Admin duyệt.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "studioName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["monthly", "yearly", "lifetime"]
+        },
+        "planName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "amount": {
+          "type": "number"
+        },
+        "transferMemo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "studioName", "email", "phone", "plan", "planName", "amount", "transferMemo", "status", "createdAt", "updatedAt"]
+    },
+    "TelegramNotifyConfig": {
+      "title": "TelegramNotifyConfig",
+      "description": "Cấu hình Bot Telegram nhận thông báo tức thì dành riêng cho Super Admin.",
+      "type": "object",
+      "properties": {
+        "botToken": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "chatId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "notifyNewStudio": {
+          "type": "boolean"
+        },
+        "notifyPaymentRequest": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["botToken", "chatId", "notifyNewStudio", "notifyPaymentRequest", "updatedAt"]
+    },
+    "PricingConfig": {
+      "title": "PricingConfig",
+      "description": "Cấu hình bảng giá gói bản quyền toàn hệ thống do Super Admin điều chỉnh.",
+      "type": "object",
+      "properties": {
+        "freeShowLimit": { "type": "number" },
+        "monthlyPrice": { "type": "number" },
+        "monthlyDays": { "type": "number" },
+        "monthlyOriginalPrice": { "type": "number" },
+        "yearlyPrice": { "type": "number" },
+        "yearlyDays": { "type": "number" },
+        "yearlyOriginalPrice": { "type": "number" },
+        "lifetimePrice": { "type": "number" },
+        "lifetimeOriginalPrice": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["freeShowLimit", "monthlyPrice", "monthlyDays", "yearlyPrice", "yearlyDays", "lifetimePrice", "updatedAt"]
+    },
+    "AppInfoConfig": {
+      "title": "AppInfoConfig",
+      "description": "Thông tin phiên bản mới nhất và ghi chú cập nhật ứng dụng.",
+      "type": "object",
+      "properties": {
+        "latestVersion": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "changelog": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["latestVersion", "changelog", "updatedAt"]
+    },
+    "AdminNotificationsState": {
+      "title": "AdminNotificationsState",
+      "description": "Trạng thái đã xem ẩn danh (chỉ UID/ID & mốc thời gian, không lưu email/SĐT) dành riêng cho Super Admin.",
+      "type": "object",
+      "properties": {
+        "seenUserIds": {
+          "type": "array",
+          "description": "Danh sách uid tài khoản Studio đã được Admin đánh dấu đã xem."
+        },
+        "seenPaymentIds": {
+          "type": "array",
+          "description": "Danh sách ID đơn nâng cấp (payment_requests) đã xem hoặc đã duyệt/từ chối."
+        },
+        "seenAllUsersBefore": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Mốc thời gian khi Admin bấm đánh dấu tất cả tài khoản đã xem."
+        },
+        "seenAllPaymentsBefore": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Mốc thời gian khi Admin bấm đánh dấu tất cả đơn nâng cấp đã xem."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seenUserIds", "seenPaymentIds", "seenAllUsersBefore", "seenAllPaymentsBefore", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/studios/{uid}": {
+      "schema": { "$ref": "#/entities/StudioAccount" },
+      "description": "Tài khoản Studio và trạng thái dùng thử / bản quyền."
+    },
+    "/studios/{uid}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StudioSettings" },
+      "description": "Cấu hình thương hiệu và ngân hàng VietQR riêng của từng Studio."
+    },
+    "/studios/{uid}/shows/{showId}": {
+      "schema": { "$ref": "#/entities/ShowRecord" },
+      "description": "Danh sách show cưới và show gia công của Studio."
+    },
+    "/studios/{uid}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TransactionRecord" },
+      "description": "Sổ Thu Chi của Studio."
+    },
+    "/studios/{uid}/packages/{pkgId}": {
+      "schema": { "$ref": "#/entities/PackageRecord" },
+      "description": "Bảng giá gói chụp/quay của Studio."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/BillingConfig" },
+      "description": "Cấu hình tài khoản ngân hàng nhận tiền bản quyền SaaS do Super Admin quản lý."
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/PricingConfig" },
+      "description": "Cấu hình hệ thống: telegram_notify (chỉ Super Admin), pricing và app_info (công khai đọc, chỉ Super Admin ghi)."
+    },
+    "/payment_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PaymentRequest" },
+      "description": "Danh sách yêu cầu chuyển khoản VietQR nâng cấp gói của các Studio."
+    }
+  }
+}

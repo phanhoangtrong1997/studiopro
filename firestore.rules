@@ -1,0 +1,509 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES ====================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'phanhoangtrong1997@gmail.com';
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isStudioActive(uid) {
+      return exists(/databases/$(database)/documents/studios/$(uid))
+        && get(/databases/$(database)/documents/studios/$(uid)).data.isLocked == false;
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidStudioAccountCreate(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'email', 'studioName', 'phone', 'plan',
+          'expiresAt', 'isLocked', 'seededPackages', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'studioName', 'phone', 'plan',
+          'expiresAt', 'isLocked', 'seededPackages', 'selectedServiceCategories',
+          'createdAt', 'lastLoginAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == uid && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.studioName is string && data.studioName.size() >= 1 && data.studioName.size() <= 120
+        && data.phone is string && data.phone.size() <= 32
+        && data.plan in ['free', 'trial']
+        && data.expiresAt is timestamp
+        && data.isLocked == false
+        && data.seededPackages is bool
+        && (!('selectedServiceCategories' in data) || (
+          data.selectedServiceCategories is list
+          && data.selectedServiceCategories.size() >= 0
+          && data.selectedServiceCategories.size() <= 4
+          && data.selectedServiceCategories.hasOnly(['wedding', 'makeup', 'baby', 'couple'])
+        ))
+        && data.createdAt == request.time
+        && (!('lastLoginAt' in data) || data.lastLoginAt == request.time)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidStudioAccountUpdate(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'studioName', 'phone', 'plan',
+          'expiresAt', 'isLocked', 'seededPackages', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'studioName', 'phone', 'plan',
+          'expiresAt', 'isLocked', 'seededPackages', 'selectedServiceCategories',
+          'createdAt', 'lastLoginAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.studioName is string && data.studioName.size() >= 1 && data.studioName.size() <= 120
+        && data.phone is string && data.phone.size() <= 32
+        && data.plan in ['free', 'trial', 'monthly', 'yearly', 'lifetime']
+        && data.expiresAt is timestamp
+        && data.isLocked is bool
+        && data.seededPackages is bool
+        && (!('selectedServiceCategories' in data) || (
+          data.selectedServiceCategories is list
+          && data.selectedServiceCategories.size() >= 0
+          && data.selectedServiceCategories.size() <= 4
+          && data.selectedServiceCategories.hasOnly(['wedding', 'makeup', 'baby', 'couple'])
+        ))
+        && data.createdAt is timestamp
+        && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidStudioSettings(data) {
+      return data.keys().hasAll([
+          'brandName', 'phone', 'bankCode', 'bankName',
+          'accountNumber', 'accountHolder', 'defaultCalendarId', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName', 'phone', 'bankCode', 'bankName',
+          'accountNumber', 'accountHolder', 'defaultCalendarId', 'autoSyncGoogleCalendar',
+          'logoUrl', 'updatedAt'
+        ])
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 120
+        && data.phone is string && data.phone.size() <= 32
+        && data.bankCode is string && data.bankCode.size() <= 32
+        && data.bankName is string && data.bankName.size() <= 120
+        && data.accountNumber is string && data.accountNumber.size() <= 40
+        && data.accountHolder is string && data.accountHolder.size() <= 120
+        && data.defaultCalendarId is string && data.defaultCalendarId.size() <= 120
+        && (!('autoSyncGoogleCalendar' in data) || data.autoSyncGoogleCalendar is bool)
+        && (!('logoUrl' in data) || (
+          data.logoUrl is string
+          && data.logoUrl.size() <= 140000
+          && (data.logoUrl == '' || data.logoUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$'))
+        ))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidShow(data, uid, showId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'mode', 'tenKhach', 'sdt', 'ngayChup', 'gioBatDau', 'gioKetThuc',
+          'diaDiem', 'linkMap', 'goiChup', 'tongTien', 'daThanhToan', 'trangThai',
+          'ghiChu', 'eventId', 'ngayTao', 'thoChup', 'sanPham', 'lichChiTiet',
+          'tongChiTho', 'conChuaChiTho', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'mode', 'serviceCategory', 'babyName', 'parentName', 'tenKhach', 'sdt', 'ngayChup', 'gioBatDau', 'gioKetThuc',
+          'diaDiem', 'linkMap', 'goiChup', 'tongTien', 'daThanhToan', 'trangThai',
+          'ghiChu', 'eventId', 'googleCalendarEventIds', 'ngayTao', 'thoChup', 'sanPham', 'lichChiTiet',
+          'tongChiTho', 'conChuaChiTho', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == showId && data.id.size() <= 64
+        && data.ownerUid is string && data.ownerUid == uid && data.ownerUid.size() <= 128
+        && data.mode in ['wedding', 'subcontract']
+        && (!('serviceCategory' in data) || (
+          data.serviceCategory is string
+          && data.serviceCategory in ['Cưới', 'Makeup', 'Baby / Gia đình', 'Couple / Chụp lẻ']
+        ))
+        && (!('babyName' in data) || (data.babyName is string && data.babyName.size() <= 150))
+        && (!('parentName' in data) || (data.parentName is string && data.parentName.size() <= 150))
+        && data.tenKhach is string && data.tenKhach.size() >= 1 && data.tenKhach.size() <= 200
+        && data.sdt is string && data.sdt.size() <= 32
+        && data.ngayChup is string && data.ngayChup.size() >= 8 && data.ngayChup.size() <= 16
+        && data.gioBatDau is string && data.gioBatDau.size() <= 10
+        && data.gioKetThuc is string && data.gioKetThuc.size() <= 10
+        && data.diaDiem is string && data.diaDiem.size() <= 500
+        && data.linkMap is string && data.linkMap.size() <= 500
+        && data.goiChup is string && data.goiChup.size() <= 300
+        && (data.tongTien is int || data.tongTien is float) && data.tongTien >= 0
+        && (data.daThanhToan is int || data.daThanhToan is float) && data.daThanhToan >= 0
+        && data.trangThai in ['Đã cọc', 'Đã chụp', 'Đã giao file (Chưa tất toán)', 'Hoàn tất', 'Hủy']
+        && data.ghiChu is string && data.ghiChu.size() <= 2000
+        && data.eventId is string && data.eventId.size() <= 500
+        && (!('googleCalendarEventIds' in data) || (
+          data.googleCalendarEventIds is list
+          && data.googleCalendarEventIds.size() <= 30
+        ))
+        && data.ngayTao is string && data.ngayTao.size() <= 16
+        && data.thoChup is string && data.thoChup.size() <= 300
+        && data.sanPham is string && data.sanPham.size() <= 3000
+        && data.lichChiTiet is list && data.lichChiTiet.size() >= 1 && data.lichChiTiet.size() <= 30
+        && data.lichChiTiet[0] is map
+        && data.lichChiTiet[0].keys().hasOnly([
+          'ngay', 'tu', 'den', 'noiDung', 'diaDiem', 'linkMap',
+          'goiChup', 'price', 'thoChup', 'chiTho', 'daChiTho'
+        ])
+        && data.lichChiTiet[0].ngay is string && data.lichChiTiet[0].ngay.size() <= 16
+        && (!('price' in data.lichChiTiet[0]) || ((data.lichChiTiet[0].price is int || data.lichChiTiet[0].price is float) && data.lichChiTiet[0].price >= 0))
+        && (data.lichChiTiet[0].chiTho is int || data.lichChiTiet[0].chiTho is float) && data.lichChiTiet[0].chiTho >= 0
+        && data.lichChiTiet[0].daChiTho is bool
+        && (data.tongChiTho is int || data.tongChiTho is float) && data.tongChiTho >= 0
+        && (data.conChuaChiTho is int || data.conChuaChiTho is float) && data.conChuaChiTho >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTransaction(data, uid, txId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'ngay', 'loai', 'hangMuc',
+          'soTien', 'showId', 'tenShow', 'ghiChu', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'ngay', 'loai', 'hangMuc',
+          'soTien', 'showId', 'tenShow', 'ghiChu', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == txId && data.id.size() <= 64
+        && data.ownerUid is string && data.ownerUid == uid && data.ownerUid.size() <= 128
+        && data.ngay is string && data.ngay.size() >= 8 && data.ngay.size() <= 16
+        && data.loai in ['Thu', 'Chi']
+        && data.hangMuc is string && data.hangMuc.size() >= 1 && data.hangMuc.size() <= 200
+        && (data.soTien is int || data.soTien is float) && data.soTien >= 0
+        && data.showId is string && data.showId.size() <= 64
+        && data.tenShow is string && data.tenShow.size() <= 240
+        && data.ghiChu is string && data.ghiChu.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPackage(data, uid, pkgId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'tenGoi', 'giaMacDinh', 'sanPham', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'tenGoi', 'giaMacDinh', 'sanPham', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == pkgId && data.id.size() <= 64
+        && data.ownerUid is string && data.ownerUid == uid && data.ownerUid.size() <= 128
+        && data.tenGoi is string && data.tenGoi.size() >= 1 && data.tenGoi.size() <= 200
+        && (data.giaMacDinh is int || data.giaMacDinh is float) && data.giaMacDinh >= 0
+        && data.sanPham is string && data.sanPham.size() <= 3000
+        && (data.sortOrder is int || data.sortOrder is float) && data.sortOrder >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidBillingConfig(data) {
+      return data.keys().hasAll(['bankCode', 'bankName', 'accountNumber', 'accountHolder', 'updatedAt'])
+        && data.keys().hasOnly(['bankCode', 'bankName', 'accountNumber', 'accountHolder', 'updatedAt'])
+        && data.bankCode is string && data.bankCode.size() >= 1 && data.bankCode.size() <= 32
+        && data.bankName is string && data.bankName.size() >= 1 && data.bankName.size() <= 120
+        && data.accountNumber is string && data.accountNumber.size() >= 1 && data.accountNumber.size() <= 40
+        && data.accountHolder is string && data.accountHolder.size() >= 1 && data.accountHolder.size() <= 120
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPaymentRequest(data) {
+      return data.keys().hasAll([
+          'uid', 'studioName', 'email', 'phone', 'plan', 'planName',
+          'amount', 'transferMemo', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'studioName', 'email', 'phone', 'plan', 'planName',
+          'amount', 'transferMemo', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.studioName is string && data.studioName.size() >= 1 && data.studioName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.phone is string && data.phone.size() <= 32
+        && data.plan in ['monthly', 'yearly', 'lifetime']
+        && data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 100
+        && (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 50000000
+        && data.transferMemo is string && data.transferMemo.size() >= 1 && data.transferMemo.size() <= 100
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTelegramConfig(data) {
+      return data.keys().hasAll(['botToken', 'chatId', 'notifyNewStudio', 'notifyPaymentRequest', 'updatedAt'])
+        && data.keys().hasOnly(['botToken', 'chatId', 'notifyNewStudio', 'notifyPaymentRequest', 'updatedAt'])
+        && data.botToken is string && data.botToken.size() <= 200
+        && data.chatId is string && data.chatId.size() <= 64
+        && data.notifyNewStudio is bool
+        && data.notifyPaymentRequest is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPricingConfig(data) {
+      return data.keys().hasAll([
+          'freeShowLimit', 'monthlyPrice', 'monthlyDays',
+          'yearlyPrice', 'yearlyDays', 'lifetimePrice', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'freeShowLimit', 'monthlyPrice', 'monthlyDays', 'monthlyOriginalPrice',
+          'yearlyPrice', 'yearlyDays', 'yearlyOriginalPrice',
+          'lifetimePrice', 'lifetimeOriginalPrice', 'updatedAt'
+        ])
+        && (data.freeShowLimit is int || data.freeShowLimit is float) && data.freeShowLimit >= 0 && data.freeShowLimit <= 1000
+        && (data.monthlyPrice is int || data.monthlyPrice is float) && data.monthlyPrice >= 0 && data.monthlyPrice <= 50000000
+        && (data.monthlyDays is int || data.monthlyDays is float) && data.monthlyDays >= 1 && data.monthlyDays <= 3650
+        && (!('monthlyOriginalPrice' in data) || ((data.monthlyOriginalPrice is int || data.monthlyOriginalPrice is float) && data.monthlyOriginalPrice >= 0 && data.monthlyOriginalPrice <= 50000000))
+        && (data.yearlyPrice is int || data.yearlyPrice is float) && data.yearlyPrice >= 0 && data.yearlyPrice <= 50000000
+        && (data.yearlyDays is int || data.yearlyDays is float) && data.yearlyDays >= 1 && data.yearlyDays <= 3650
+        && (!('yearlyOriginalPrice' in data) || ((data.yearlyOriginalPrice is int || data.yearlyOriginalPrice is float) && data.yearlyOriginalPrice >= 0 && data.yearlyOriginalPrice <= 50000000))
+        && (data.lifetimePrice is int || data.lifetimePrice is float) && data.lifetimePrice >= 0 && data.lifetimePrice <= 50000000
+        && (!('lifetimeOriginalPrice' in data) || ((data.lifetimeOriginalPrice is int || data.lifetimeOriginalPrice is float) && data.lifetimeOriginalPrice >= 0 && data.lifetimeOriginalPrice <= 50000000))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAppInfoConfig(data) {
+      return data.keys().hasAll(['latestVersion', 'changelog', 'updatedAt'])
+        && data.keys().hasOnly(['latestVersion', 'changelog', 'updatedAt'])
+        && data.latestVersion is string && data.latestVersion.size() >= 1 && data.latestVersion.size() <= 32
+        && data.changelog is string && data.changelog.size() <= 1000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminNotificationsState(data) {
+      return data.keys().hasAll([
+          'seenUserIds', 'seenPaymentIds',
+          'seenAllUsersBefore', 'seenAllPaymentsBefore', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'seenUserIds', 'seenPaymentIds',
+          'seenAllUsersBefore', 'seenAllPaymentsBefore', 'updatedAt'
+        ])
+        && data.seenUserIds is list && data.seenUserIds.size() <= 2000
+        && (data.seenUserIds.size() == 0 || data.seenUserIds[0] is string)
+        && data.seenPaymentIds is list && data.seenPaymentIds.size() <= 2000
+        && (data.seenPaymentIds.size() == 0 || data.seenPaymentIds[0] is string)
+        && data.seenAllUsersBefore is timestamp
+        && data.seenAllPaymentsBefore is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // ==================== COLLECTION RULES ====================
+    match /appConfig/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && configId == 'billing';
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(configId) && configId == 'billing' && isValidBillingConfig(incoming());
+      allow update: if isAdmin() && isValidId(configId) && configId == 'billing'
+        && isValidBillingConfig(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bankCode', 'bankName', 'accountNumber', 'accountHolder', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /system_config/{configId} {
+      allow get: if isValidId(configId) && (
+        (configId == 'telegram_notify' && isAdmin())
+        || (configId == 'admin_notifications_state' && isAdmin())
+        || configId == 'pricing'
+        || configId == 'app_info'
+      );
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(configId) && (
+        (configId == 'telegram_notify' && isValidTelegramConfig(incoming()))
+        || (configId == 'admin_notifications_state' && isValidAdminNotificationsState(incoming()))
+        || (configId == 'pricing' && isValidPricingConfig(incoming()))
+        || (configId == 'app_info' && isValidAppInfoConfig(incoming()))
+      );
+      allow update: if isAdmin() && isValidId(configId) && (
+        (
+          configId == 'telegram_notify'
+          && isValidTelegramConfig(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'botToken', 'chatId', 'notifyNewStudio', 'notifyPaymentRequest', 'updatedAt'
+          ])
+        )
+        || (
+          configId == 'admin_notifications_state'
+          && isValidAdminNotificationsState(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'seenUserIds', 'seenPaymentIds',
+            'seenAllUsersBefore', 'seenAllPaymentsBefore', 'updatedAt'
+          ])
+        )
+        || (
+          configId == 'pricing'
+          && isValidPricingConfig(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'freeShowLimit', 'monthlyPrice', 'monthlyDays', 'monthlyOriginalPrice',
+            'yearlyPrice', 'yearlyDays', 'yearlyOriginalPrice',
+            'lifetimePrice', 'lifetimeOriginalPrice', 'updatedAt'
+          ])
+        )
+        || (
+          configId == 'app_info'
+          && isValidAppInfoConfig(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'latestVersion', 'changelog', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /payment_requests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (isAdmin() || (resource != null && resource.data.uid == request.auth.uid));
+      allow list: if isSignedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
+      allow create: if isValidId(requestId)
+        && isSignedIn()
+        && isValidPaymentRequest(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(requestId)
+        && isAdmin()
+        && isValidPaymentRequest(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().plan == existing().plan
+        && incoming().amount == existing().amount
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /studios/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isOwner(uid) && isValidStudioAccountCreate(incoming(), uid);
+      allow update: if isValidId(uid) && isValidStudioAccountUpdate(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'plan', 'expiresAt', 'isLocked', 'studioName', 'phone', 'seededPackages', 'selectedServiceCategories', 'lastLoginAt', 'updatedAt'
+            ])
+          )
+          || (
+            isOwner(uid)
+            && incoming().plan == existing().plan
+            && incoming().expiresAt == existing().expiresAt
+            && incoming().isLocked == existing().isLocked
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'studioName', 'phone', 'seededPackages', 'selectedServiceCategories', 'lastLoginAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+
+      match /settings/{settingId} {
+        allow get: if isValidId(uid) && isValidId(settingId) && isOwner(uid);
+        allow list: if isOwner(uid);
+        allow create: if isValidId(uid) && isValidId(settingId)
+          && settingId == 'profile'
+          && isOwner(uid)
+          && isValidStudioSettings(incoming())
+          && isStudioActive(uid);
+        allow update: if isValidId(uid) && isValidId(settingId)
+          && settingId == 'profile'
+          && isOwner(uid)
+          && isValidStudioSettings(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'brandName', 'phone', 'bankCode', 'bankName',
+            'accountNumber', 'accountHolder', 'defaultCalendarId', 'autoSyncGoogleCalendar',
+            'logoUrl', 'updatedAt'
+          ])
+          && isStudioActive(uid);
+        allow delete: if false;
+      }
+
+      match /shows/{showId} {
+        allow get: if isValidId(uid) && isValidId(showId) && isOwner(uid);
+        allow list: if (isOwner(uid) && resource.data.ownerUid == uid) || isAdmin();
+        allow create: if isValidId(uid) && isValidId(showId)
+          && isOwner(uid)
+          && isValidShow(incoming(), uid, showId)
+          && incoming().createdAt == request.time
+          && isStudioActive(uid);
+        allow update: if isValidId(uid) && isValidId(showId)
+          && isOwner(uid)
+          && isValidShow(incoming(), uid, showId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && isStudioActive(uid)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'mode', 'serviceCategory', 'babyName', 'parentName', 'tenKhach', 'sdt', 'ngayChup', 'gioBatDau', 'gioKetThuc',
+            'diaDiem', 'linkMap', 'goiChup', 'tongTien', 'daThanhToan', 'trangThai',
+            'ghiChu', 'eventId', 'googleCalendarEventIds', 'thoChup', 'sanPham', 'lichChiTiet',
+            'tongChiTho', 'conChuaChiTho', 'updatedAt'
+          ]);
+        allow delete: if isValidId(uid) && isValidId(showId) && isOwner(uid) && isStudioActive(uid);
+      }
+
+      match /transactions/{txId} {
+        allow get: if isValidId(uid) && isValidId(txId) && isOwner(uid);
+        allow list: if (isOwner(uid) && resource.data.ownerUid == uid) || isAdmin();
+        allow create: if isValidId(uid) && isValidId(txId)
+          && isOwner(uid)
+          && isValidTransaction(incoming(), uid, txId)
+          && incoming().createdAt == request.time
+          && isStudioActive(uid);
+        allow update: if isValidId(uid) && isValidId(txId)
+          && isOwner(uid)
+          && isValidTransaction(incoming(), uid, txId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && isStudioActive(uid)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'ngay', 'loai', 'hangMuc', 'soTien', 'showId', 'tenShow', 'ghiChu', 'updatedAt'
+          ]);
+        allow delete: if isValidId(uid) && isValidId(txId) && isOwner(uid) && isStudioActive(uid);
+      }
+
+      match /packages/{pkgId} {
+        allow get: if isValidId(uid) && isValidId(pkgId) && (isOwner(uid) || isAdmin());
+        allow list: if (isOwner(uid) && resource.data.ownerUid == uid) || isAdmin();
+        allow create: if isValidId(uid) && isValidId(pkgId)
+          && isValidPackage(incoming(), uid, pkgId)
+          && incoming().createdAt == request.time
+          && (isAdmin() || (isOwner(uid) && isStudioActive(uid)));
+        allow update: if isValidId(uid) && isValidId(pkgId)
+          && isValidPackage(incoming(), uid, pkgId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && (isAdmin() || (isOwner(uid) && isStudioActive(uid)))
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'tenGoi', 'giaMacDinh', 'sanPham', 'sortOrder', 'updatedAt'
+          ]);
+        allow delete: if isValidId(uid) && isValidId(pkgId)
+          && (isAdmin() || (isOwner(uid) && isStudioActive(uid)));
+      }
+    }
+  }
+}

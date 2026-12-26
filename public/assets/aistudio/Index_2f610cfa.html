@@ -1,0 +1,1099 @@
+// ============================================================
+// CẤU HÌNH: Để 'primary' nếu các show đang nằm ở Google Lịch
+// mặc định. Nếu dùng lịch riêng thì dán Calendar ID vào đây.
+// ============================================================
+const CALENDAR_ID = 'primary';
+const BRAND_NAME = 'PHANHOANGTRONG.wedding';
+
+const SHEET_SHOWS = 'Shows';
+const SHEET_THUCHI = 'ThuChi';
+const SHEET_GOI = 'GoiChup';
+
+const SHOW_HEADERS = [
+  'ID', 'TenKhach', 'SDT', 'NgayChup', 'GioBatDau', 'GioKetThuc',
+  'DiaDiem', 'GoiChup', 'TongTien', 'DaThanhToan', 'TrangThai',
+  'GhiChu', 'EventID', 'NgayTao', 'LinkMap', 'ThoChup', 'SanPham', 'LichChiTiet'
+];
+
+const THUCHI_HEADERS = [
+  'ID', 'Ngay', 'Loai', 'HangMuc', 'SoTien', 'ShowID', 'TenShow', 'GhiChu'
+];
+
+const GOI_HEADERS = [
+  'ID', 'TenGoi', 'GiaMacDinh', 'SanPham'
+];
+
+const DEFAULT_PACKAGES = [
+  // ==================== 1. CÁC GÓI CHỤP ẢNH CƯỚI ====================
+  [
+    'CHUP-01',
+    '[CHỤP] Truyền thống (1 máy)',
+    3000000,
+    '- Ekip: 01 thợ chụp (01 buổi/ngày), đến sớm khoảng 1 tiếng, hướng dẫn tạo dáng, chụp không giới hạn file\n' +
+    '- Toàn bộ ảnh (file) đã xử lí màu ánh sáng\n' +
+    '- Xử lí 100 ảnh làm Album tiệc cưới & tặng 01 ảnh gia đình 40x60\n' +
+    '- Giao ảnh qua Google Drive hoặc phần mềm chuyên dụng (lưu trữ 6 tháng)'
+  ],
+  [
+    'CHUP-02',
+    '[CHỤP] Phóng sự 1 máy',
+    4000000,
+    '- Ekip: 01 thợ chụp (01 buổi/ngày), chụp phóng sự trước lễ & ưu tiên góc lễ chính, không giới hạn file\n' +
+    '- Toàn bộ ảnh (file) đã xử lí màu tỉ mỉ\n' +
+    '- Xử lí 100 ảnh làm Album tiệc cưới & tặng 01 ảnh gia đình 40x60\n' +
+    '- Giao ảnh qua Google Drive hoặc phần mềm chuyên dụng (lưu trữ 6 tháng)'
+  ],
+  [
+    'CHUP-03',
+    '[CHỤP] Phóng sự 2 máy',
+    7000000,
+    '- Ekip: 02 thợ chụp (01 buổi/ngày), bắt trọn khoảnh khắc dâu rể & gia đình, không giới hạn file\n' +
+    '- Toàn bộ ảnh (file) đã xử lí màu tỉ mỉ & xử lí 120 ảnh làm Album tiệc cưới\n' +
+    '- Tặng 02 ảnh gia đình 40x60 & 01 USB chép toàn bộ ảnh đã chụp\n' +
+    '- Giao ảnh qua Google Drive hoặc phần mềm chuyên dụng (lưu trữ 6 tháng)'
+  ],
+  [
+    'CHUP-04',
+    '[CHỤP] Phóng sự 2 máy (Album Photobook)',
+    10000000,
+    '- Ekip: 02 thợ chụp (01 buổi/ngày), bắt trọn khoảnh khắc dâu rể & gia đình, không giới hạn file\n' +
+    '- Toàn bộ ảnh (file) đã xử lí màu & xử lí 150 ảnh thiết kế Album tiệc cưới PHOTOBOOK\n' +
+    '- Tặng 02 ảnh gia đình 40x60 & 01 USB chép toàn bộ ảnh đã chụp\n' +
+    '- Giao ảnh qua Google Drive hoặc phần mềm chuyên dụng (lưu trữ 6 tháng)'
+  ],
+  [
+    'CHUP-05',
+    '[CHỤP] Phóng sự 3 máy',
+    10000000,
+    '- Ekip: 03 thợ chụp (01 buổi/ngày), bắt trọn mọi góc máy dâu rể & gia đình, không giới hạn file\n' +
+    '- Toàn bộ ảnh (file) đã xử lí màu & xử lí 150 ảnh làm Album tiệc cưới\n' +
+    '- Tặng 02 ảnh gia đình 40x60 & 01 USB chép toàn bộ ảnh đã chụp\n' +
+    '- Giao ảnh qua Google Drive hoặc phần mềm chuyên dụng (lưu trữ 6 tháng)'
+  ],
+
+  // ==================== 2. CÁC GÓI QUAY PHIM CƯỚI (TÁCH RIÊNG) ====================
+  [
+    'QUAY-01',
+    '[QUAY] Phim truyền thống 1 máy',
+    3500000,
+    '- Ekip: 01 máy quay phim truyền thống ghi trọn buổi lễ & tiệc\n' +
+    '- Sản phẩm: 01 phim truyền thống dài (từ 25 – 60 phút, tùy dữ kiện ngày cưới)\n' +
+    '- Bàn giao phim chất lượng cao qua Google Drive / YouTube'
+  ],
+  [
+    'QUAY-02',
+    '[QUAY] Phim truyền thống pha phóng sự 1 máy',
+    4500000,
+    '- Ekip: 01 máy quay truyền thống kết hợp góc máy phóng sự hiện đại\n' +
+    '- Sản phẩm: 01 phim cưới dựng phong cách truyền thống pha phóng sự (thời lượng tùy dữ kiện ngày cưới)\n' +
+    '- Bàn giao phim chất lượng cao qua Google Drive / YouTube'
+  ],
+  [
+    'QUAY-03',
+    '[QUAY] Phim phóng sự 1 máy thuần',
+    5000000,
+    '- Ekip: 01 máy quay phim phóng sự cưới chuyên sâu\n' +
+    '- Sản phẩm: 01 phim phóng sự cưới ngắn cảm xúc (dưới 15 phút, tùy dữ kiện ngày cưới)\n' +
+    '- Bàn giao phim chất lượng cao qua Google Drive / YouTube'
+  ],
+  [
+    'QUAY-04',
+    '[QUAY] Phim phóng sự 2 máy thuần',
+    8000000,
+    '- Ekip: 02 máy quay phim phóng sự cưới đa góc máy\n' +
+    '- Sản phẩm: 01 phim phóng sự cưới ngắn điện ảnh (dưới 15 phút, tùy dữ kiện ngày cưới)\n' +
+    '- Bàn giao phim chất lượng cao qua Google Drive / YouTube'
+  ],
+  [
+    'QUAY-05',
+    '[QUAY] Phim phóng sự 2 máy (2 phim)',
+    9000000,
+    '- Ekip: 02 máy quay phim cưới trọn buổi lễ & tiệc\n' +
+    '- Sản phẩm: 01 phim phóng sự ngắn (dưới 15 phút) + 01 phim truyền thống dài (25 – 60 phút)\n' +
+    '- Bàn giao phim chất lượng cao qua Google Drive / YouTube'
+  ],
+
+  // ==================== 3. 11 GÓI COMBO QUAY + CHỤP ====================
+  [
+    'CB-01',
+    '[COMBO 1] Trọn Vẹn (Chụp TT + Quay TT)',
+    6500000,
+    '- Ekip: 01 máy chụp Truyền thống + 01 máy quay Truyền thống (01 buổi/ngày, đến sớm 1 tiếng)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 100 ảnh làm Album tiệc cưới, tặng 01 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim truyền thống dài (25 – 60 phút, tùy dữ kiện ngày cưới)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-02',
+    '[COMBO 2] Giao Hòa (Chụp TT + Quay TT pha PS)',
+    7500000,
+    '- Ekip: 01 máy chụp Truyền thống + 01 máy quay Truyền thống pha Phóng sự (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 100 ảnh làm Album tiệc cưới, tặng 01 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim truyền thống pha phóng sự cảm xúc (thời lượng tùy dữ kiện ngày cưới)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-03',
+    '[COMBO 3] Khoảnh Khắc (Chụp PS 1 máy + Quay TT)',
+    7500000,
+    '- Ekip: 01 máy chụp Phóng sự + 01 máy quay Truyền thống (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 100 ảnh làm Album tiệc cưới, tặng 01 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim truyền thống dài (25 – 60 phút, tùy dữ kiện ngày cưới)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-04',
+    '[COMBO 4] Cảm Xúc (Chụp PS 1 máy + Quay TT pha PS)',
+    8500000,
+    '- Ekip: 01 máy chụp Phóng sự + 01 máy quay Truyền thống pha Phóng sự (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 100 ảnh làm Album tiệc cưới, tặng 01 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim truyền thống pha phóng sự (thời lượng tùy dữ kiện ngày cưới)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-05',
+    '[COMBO 5] Phóng Sự Tinh Gọn (Chụp PS 1 máy + Quay PS 1 máy)',
+    9000000,
+    '- Ekip: 01 máy chụp Phóng sự + 01 máy quay Phóng sự thuần (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 100 ảnh làm Album tiệc cưới, tặng 01 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim phóng sự cưới ngắn (dưới 15 phút, tùy dữ kiện ngày cưới)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-06',
+    '[COMBO 6] Lưu Giữ (Chụp PSC 2 máy + Quay TT)',
+    10500000,
+    '- Ekip: 02 máy chụp Phóng sự cưới + 01 máy quay Truyền thống (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 120 ảnh làm Album tiệc cưới, tặng 02 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim truyền thống dài (25 – 60 phút, tùy dữ kiện ngày cưới)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-07',
+    '[COMBO 7] Đa Góc Nhìn (Chụp PSC 2 máy + Quay TT pha PS)',
+    11500000,
+    '- Ekip: 02 máy chụp Phóng sự cưới + 01 máy quay Truyền thống pha Phóng sự (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 120 ảnh làm Album tiệc cưới, tặng 02 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim truyền thống pha phóng sự (thời lượng tùy dữ kiện ngày cưới)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-08',
+    '[COMBO 8] Phóng Sự Tiêu Chuẩn (Chụp PSC 2 máy + Quay PS 1 máy)',
+    12000000,
+    '- Ekip: 02 máy chụp Phóng sự cưới + 01 máy quay Phóng sự thuần (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 120 ảnh làm Album tiệc cưới, tặng 02 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim phóng sự cưới ngắn (dưới 15 phút, tùy dữ kiện ngày cưới)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-09',
+    '[COMBO 9] Phóng Sự Điện Ảnh (Chụp PSC 2 máy + Quay PSC 2 máy)',
+    16000000,
+    '- Ekip: 02 máy chụp Phóng sự cưới + 02 máy quay Phóng sự cưới (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 120 ảnh làm Album tiệc cưới, tặng 02 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim phóng sự ngắn (dưới 15 phút) + 01 phim truyền thống dài (25 – 60 phút)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-10',
+    '[COMBO 10] Cao Cấp Photobook (Chụp PSC 2 máy PB + Quay PSC 2 máy)',
+    19000000,
+    '- Ekip: 02 máy chụp Phóng sự cưới + 02 máy quay Phóng sự cưới (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 150 ảnh làm Album PHOTOBOOK, tặng 02 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim phóng sự ngắn (dưới 15 phút) + 01 phim truyền thống dài (25 – 60 phút)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ],
+  [
+    'CB-11',
+    '[COMBO 11] Thượng Lưu 5 Máy (Chụp PSC 3 máy PB + Quay PSC 2 máy thuần)',
+    21000000,
+    '- Ekip: 03 máy chụp Phóng sự cưới + 02 máy quay Phóng sự thuần (01 buổi/ngày)\n' +
+    '- Ảnh: Toàn bộ file chỉnh màu, xử lí 150 ảnh làm Album PHOTOBOOK, tặng 02 ảnh gia đình 40x60\n' +
+    '- Phim: 01 phim phóng sự cưới ngắn đa góc máy (dưới 15 phút, tùy dữ kiện ngày cưới)\n' +
+    '- Quà tặng Combo: Tặng 01 USB lưu trữ toàn bộ ảnh & phim\n' +
+    '- Bàn giao: Ảnh lưu Google Drive/phần mềm (6 tháng) & USB; Phim lưu trên Google Drive, YouTube và USB'
+  ]
+];
+
+function doGet() {
+  ensureSheets();
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle(BRAND_NAME + ' | Quản lí Show Cưới & Thu Chi')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function setupProject() {
+  ensureSheets();
+  const cal = getTargetCalendar();
+  Logger.log('Khởi tạo thành công! Đã kết nối Google Lịch: ' + cal.getName());
+}
+
+function napBangGiaMoi() {
+  const { shGoi } = ensureSheets();
+  shGoi.clearContents();
+  shGoi.appendRow(GOI_HEADERS);
+  shGoi.getRange(1, 1, 1, GOI_HEADERS.length).setFontWeight('bold').setBackground('#f3f4f6');
+  shGoi.setFrozenRows(1);
+  shGoi.getRange(2, 1, DEFAULT_PACKAGES.length, 4).setValues(DEFAULT_PACKAGES);
+  Logger.log('Đã nạp thành công ' + DEFAULT_PACKAGES.length + ' gói chụp, quay & combo vào tab GoiChup!');
+}
+
+function ensureSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  let shShows = ss.getSheetByName(SHEET_SHOWS);
+  if (!shShows) {
+    shShows = ss.insertSheet(SHEET_SHOWS);
+    shShows.appendRow(SHOW_HEADERS);
+    shShows.getRange(1, 1, 1, SHOW_HEADERS.length).setFontWeight('bold').setBackground('#f3f4f6');
+    shShows.setFrozenRows(1);
+    shShows.getRange('D:F').setNumberFormat('@');
+  } else if (shShows.getLastColumn() < SHOW_HEADERS.length) {
+    shShows.getRange(1, 1, 1, SHOW_HEADERS.length)
+      .setValues([SHOW_HEADERS])
+      .setFontWeight('bold')
+      .setBackground('#f3f4f6');
+  }
+
+  let shThuChi = ss.getSheetByName(SHEET_THUCHI);
+  if (!shThuChi) {
+    shThuChi = ss.insertSheet(SHEET_THUCHI);
+    shThuChi.appendRow(THUCHI_HEADERS);
+    shThuChi.getRange(1, 1, 1, THUCHI_HEADERS.length).setFontWeight('bold').setBackground('#f3f4f6');
+    shThuChi.setFrozenRows(1);
+    shThuChi.getRange('B:B').setNumberFormat('@');
+  }
+
+  let shGoi = ss.getSheetByName(SHEET_GOI);
+  if (!shGoi) {
+    shGoi = ss.insertSheet(SHEET_GOI);
+    shGoi.appendRow(GOI_HEADERS);
+    shGoi.getRange(1, 1, 1, GOI_HEADERS.length).setFontWeight('bold').setBackground('#f3f4f6');
+    shGoi.setFrozenRows(1);
+    shGoi.getRange(2, 1, DEFAULT_PACKAGES.length, 4).setValues(DEFAULT_PACKAGES);
+  }
+
+  return { shShows, shThuChi, shGoi };
+}
+
+function getTargetCalendar() {
+  if (CALENDAR_ID && CALENDAR_ID !== 'primary') {
+    const cal = CalendarApp.getCalendarById(CALENDAR_ID);
+    if (cal) return cal;
+  }
+  return CalendarApp.getDefaultCalendar();
+}
+
+function getCalendarEventsByPeriod(year, month, onlyUnlinked) {
+  const { shShows } = ensureSheets();
+  const tz = Session.getScriptTimeZone();
+  const cal = getTargetCalendar();
+
+  const existingMap = {};
+  const rows = shShows.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const rawEv = String(rows[i][12] || '');
+    if (rawEv) {
+      rawEv.split('||').forEach(evId => {
+        if (evId) {
+          existingMap[evId] = {
+            id: String(rows[i][0]),
+            tenKhach: String(rows[i][1] || '')
+          };
+        }
+      });
+    }
+  }
+
+  const now = new Date();
+  const y = Number(year) || now.getFullYear();
+  let start, end;
+
+  if (month === 'recent3') {
+    start = new Date(now.getFullYear(), now.getMonth() - 2, 1, 0, 0, 0);
+    end = new Date(now.getFullYear(), now.getMonth() + 2, 0, 23, 59, 59);
+  } else if (month && month !== 'all') {
+    const m = Number(month) - 1;
+    start = new Date(y, m, 1, 0, 0, 0);
+    end = new Date(y, m + 1, 0, 23, 59, 59);
+  } else {
+    start = new Date(y, 0, 1, 0, 0, 0);
+    end = new Date(y, 11, 31, 23, 59, 59);
+  }
+
+  const events = cal.getEvents(start, end);
+  const result = [];
+
+  events.forEach(ev => {
+    const evId = ev.getId();
+    const linked = existingMap[evId];
+    if (onlyUnlinked && linked) return;
+
+    const isAllDay = ev.isAllDayEvent();
+    const startDt = isAllDay ? ev.getAllDayStartDate() : ev.getStartTime();
+    const endDt = isAllDay ? ev.getAllDayEndDate() : ev.getEndTime();
+    const location = ev.getLocation() || '';
+    const desc = ev.getDescription() || '';
+    const mapMatch = (location + ' ' + desc).match(/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|www\.google\.com\/maps|maps\.google\.com)\S+/i);
+
+    result.push({
+      eventId: evId,
+      linkedShowId: linked ? linked.id : '',
+      title: ev.getTitle() || '(Không có tiêu đề)',
+      ngayChup: Utilities.formatDate(startDt, tz, 'yyyy-MM-dd'),
+      gioBatDau: isAllDay ? '06:30' : Utilities.formatDate(startDt, tz, 'HH:mm'),
+      gioKetThuc: isAllDay ? '13:00' : Utilities.formatDate(endDt, tz, 'HH:mm'),
+      diaDiem: location,
+      linkMap: mapMatch ? mapMatch[0] : '',
+      ghiChu: desc
+    });
+  });
+
+  result.sort((a, b) => b.ngayChup.localeCompare(a.ngayChup));
+  return result;
+}
+
+// Chuẩn hóa danh sách ngày chụp (lưu riêng diaDiem, linkMap, goiChup, thoChup, chiTho cho từng ngày)
+function parseScheduleList(rawInput, fallbackNgay, fallbackTu, fallbackDen, fallbackGoi, fallbackTho, fallbackDiaDiem, fallbackLinkMap) {
+  let list = [];
+  let parsed = null;
+
+  if (Array.isArray(rawInput)) {
+    parsed = rawInput;
+  } else if (rawInput) {
+    try {
+      parsed = JSON.parse(String(rawInput));
+    } catch (e) {}
+  }
+
+  if (Array.isArray(parsed)) {
+    list = parsed.filter(d => d && d.ngay).map(d => ({
+      ngay: String(d.ngay).trim(),
+      tu: String(d.tu || '06:30').trim(),
+      den: String(d.den || '13:00').trim(),
+      noiDung: String(d.noiDung || '').trim(),
+      diaDiem: String(d.diaDiem || '').trim(),
+      linkMap: String(d.linkMap || '').trim(),
+      goiChup: String(d.goiChup || fallbackGoi || '').trim(),
+      thoChup: String(d.thoChup || fallbackTho || '').trim(),
+      chiTho: Math.max(0, Number(d.chiTho) || 0),
+      daChiTho: Boolean(d.daChiTho)
+    }));
+  }
+
+  if (!list.length && fallbackNgay) {
+    list = [{
+      ngay: fallbackNgay,
+      tu: fallbackTu || '06:30',
+      den: fallbackDen || '13:00',
+      noiDung: '',
+      diaDiem: String(fallbackDiaDiem || '').trim(),
+      linkMap: String(fallbackLinkMap || '').trim(),
+      goiChup: String(fallbackGoi || '').trim(),
+      thoChup: String(fallbackTho || '').trim(),
+      chiTho: 0,
+      daChiTho: false
+    }];
+  }
+
+  list.sort((a, b) => (a.ngay + a.tu).localeCompare(b.ngay + b.tu));
+
+  if (list.length) {
+    if (!list[0].diaDiem && fallbackDiaDiem) list[0].diaDiem = String(fallbackDiaDiem).trim();
+    if (!list[0].linkMap && fallbackLinkMap) list[0].linkMap = String(fallbackLinkMap).trim();
+  }
+
+  return list;
+}
+
+function summarizeDaysPackages(days, fallbackGoi) {
+  const unique = [];
+  days.forEach(d => {
+    const g = String(d.goiChup || '').trim();
+    if (g && !unique.includes(g)) unique.push(g);
+  });
+  if (unique.length) return unique.join(' + ');
+  return String(fallbackGoi || '[CHỤP] Truyền thống (1 máy)').trim();
+}
+
+function summarizeDaysCrew(days, fallbackTho) {
+  const unique = [];
+  days.forEach(d => {
+    const raw = String(d.thoChup || '').trim();
+    if (!raw) return;
+    raw.split(/[,+;/]/).forEach(part => {
+      const name = part.trim();
+      if (name && !unique.includes(name)) unique.push(name);
+    });
+  });
+  if (unique.length) return unique.join(', ');
+  return String(fallbackTho || '').trim();
+}
+
+function summarizeDaysLocations(days, fallbackLoc) {
+  const filled = days.map((d, idx) => ({ idx, loc: String(d.diaDiem || '').trim() })).filter(x => x.loc);
+  if (!filled.length) return String(fallbackLoc || '').trim();
+  if (days.length === 1 || filled.length === 1) return filled[0].loc;
+  return filled.map(x => `Ngày ${x.idx + 1}: ${x.loc}`).join(' | ');
+}
+
+function getAllData() {
+  const { shShows, shThuChi, shGoi } = ensureSheets();
+  const tz = Session.getScriptTimeZone();
+
+  const showRows = shShows.getDataRange().getValues();
+  const shows = [];
+  for (let i = 1; i < showRows.length; i++) {
+    const r = showRows[i];
+    if (!r[0]) continue;
+    const ngayChup = normalizeDate(r[3], tz);
+    const gioBatDau = normalizeTime(r[4], tz);
+    const gioKetThuc = normalizeTime(r[5], tz);
+    const rawDiaDiem = String(r[6] || '');
+    const rawGoi = String(r[7] || '');
+    const rawLinkMap = String(r[14] || '');
+    const rawTho = String(r[15] || '');
+    const lichChiTiet = parseScheduleList(r[17], ngayChup, gioBatDau, gioKetThuc, rawGoi, rawTho, rawDiaDiem, rawLinkMap);
+
+    const tongChiTho = lichChiTiet.reduce((sum, d) => sum + (Number(d.chiTho) || 0), 0);
+    const conChuaChiTho = lichChiTiet.reduce((sum, d) => sum + (d.daChiTho ? 0 : (Number(d.chiTho) || 0)), 0);
+    const firstMap = (lichChiTiet.find(d => d.linkMap) || {}).linkMap || rawLinkMap;
+
+    shows.push({
+      id: String(r[0]),
+      tenKhach: String(r[1] || ''),
+      sdt: String(r[2] || ''),
+      ngayChup: lichChiTiet[0] ? lichChiTiet[0].ngay : ngayChup,
+      gioBatDau: lichChiTiet[0] ? lichChiTiet[0].tu : gioBatDau,
+      gioKetThuc: lichChiTiet[0] ? lichChiTiet[0].den : gioKetThuc,
+      diaDiem: summarizeDaysLocations(lichChiTiet, rawDiaDiem),
+      goiChup: rawGoi || summarizeDaysPackages(lichChiTiet, ''),
+      tongTien: Number(r[8]) || 0,
+      daThanhToan: Number(r[9]) || 0,
+      trangThai: String(r[10] || 'Đã cọc'),
+      ghiChu: String(r[11] || ''),
+      eventId: String(r[12] || ''),
+      ngayTao: normalizeDate(r[13], tz),
+      linkMap: firstMap,
+      thoChup: rawTho || summarizeDaysCrew(lichChiTiet, ''),
+      sanPham: String(r[16] || ''),
+      lichChiTiet,
+      tongChiTho,
+      conChuaChiTho
+    });
+  }
+
+  const tcRows = shThuChi.getDataRange().getValues();
+  const transactions = [];
+  for (let i = 1; i < tcRows.length; i++) {
+    const r = tcRows[i];
+    if (!r[0]) continue;
+    transactions.push({
+      id: String(r[0]),
+      ngay: normalizeDate(r[1], tz),
+      loai: String(r[2] || 'Thu'),
+      hangMuc: String(r[3] || ''),
+      soTien: Number(r[4]) || 0,
+      showId: String(r[5] || ''),
+      tenShow: String(r[6] || ''),
+      ghiChu: String(r[7] || '')
+    });
+  }
+
+  const goiRows = shGoi.getDataRange().getValues();
+  const packages = [];
+  for (let i = 1; i < goiRows.length; i++) {
+    const r = goiRows[i];
+    if (!r[0]) continue;
+    packages.push({
+      id: String(r[0]),
+      tenGoi: String(r[1] || ''),
+      giaMacDinh: Number(r[2]) || 0,
+      sanPham: String(r[3] || '')
+    });
+  }
+
+  return { shows, transactions, packages };
+}
+
+function saveShow(show) {
+  const { shShows, shThuChi } = ensureSheets();
+  const tz = Session.getScriptTimeZone();
+  const todayStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+
+  const isNew = !show.id;
+  const id = isNew ? 'SH-' + Utilities.getUuid().slice(0, 6).toUpperCase() : show.id;
+  const tongTien = Number(show.tongTien) || 0;
+  const daThanhToan = Number(show.daThanhToan) || 0;
+
+  let existingRowIndex = -1;
+  let existingEventId = show.eventId || '';
+
+  if (!isNew) {
+    const data = shShows.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]) === id) {
+        existingRowIndex = i + 1;
+        existingEventId = String(data[i][12] || '');
+        break;
+      }
+    }
+  }
+
+  const days = parseScheduleList(
+    show.lichChiTiet,
+    show.ngayChup,
+    show.gioBatDau,
+    show.gioKetThuc,
+    show.goiChup,
+    show.thoChup,
+    show.diaDiem,
+    show.linkMap
+  );
+  const firstDay = days[0];
+  const summaryGoi = summarizeDaysPackages(days, show.goiChup);
+  const summaryTho = summarizeDaysCrew(days, show.thoChup);
+  const summaryDiaDiem = summarizeDaysLocations(days, show.diaDiem);
+  const firstMap = (days.find(d => d.linkMap) || {}).linkMap || String(show.linkMap || '').trim();
+
+  const showPayload = {
+    id,
+    tenKhach: show.tenKhach,
+    sdt: show.sdt || '',
+    ngayChup: firstDay.ngay,
+    gioBatDau: firstDay.tu,
+    gioKetThuc: firstDay.den,
+    diaDiem: summaryDiaDiem,
+    linkMap: firstMap,
+    goiChup: summaryGoi,
+    tongTien,
+    daThanhToan,
+    trangThai: show.trangThai || 'Đã cọc',
+    ghiChu: show.ghiChu || '',
+    thoChup: summaryTho,
+    sanPham: show.sanPham || '',
+    eventId: existingEventId,
+    lichChiTiet: days
+  };
+
+  const newEventId = syncCalendarEvent(showPayload);
+
+  const rowValues = [
+    id,
+    showPayload.tenKhach,
+    "'" + showPayload.sdt,
+    "'" + firstDay.ngay,
+    "'" + firstDay.tu,
+    "'" + firstDay.den,
+    summaryDiaDiem,
+    showPayload.goiChup,
+    tongTien,
+    daThanhToan,
+    showPayload.trangThai,
+    showPayload.ghiChu,
+    newEventId,
+    "'" + todayStr,
+    firstMap,
+    showPayload.thoChup,
+    showPayload.sanPham,
+    JSON.stringify(days)
+  ];
+
+  if (existingRowIndex > 0) {
+    shShows.getRange(existingRowIndex, 1, 1, rowValues.length).setValues([rowValues]);
+  } else {
+    shShows.appendRow(rowValues);
+    if (show.autoLogDeposit && daThanhToan > 0) {
+      const tcId = 'TC-' + Utilities.getUuid().slice(0, 6).toUpperCase();
+      shThuChi.appendRow([
+        tcId,
+        "'" + todayStr,
+        'Thu',
+        'Cọc show',
+        daThanhToan,
+        id,
+        showPayload.tenKhach + ' (' + firstDay.ngay + ')',
+        'Tự động ghi khi nhận show'
+      ]);
+    }
+  }
+
+  return getAllData();
+}
+
+function completeShow(payload) {
+  const { shShows, shThuChi } = ensureSheets();
+  const tz = Session.getScriptTimeZone();
+  const todayStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const payDate = (payload && payload.ngayThanhToan) ? payload.ngayThanhToan : todayStr;
+  const payNote = (payload && payload.ghiChuThanhToan) ? payload.ghiChuThanhToan : 'Hoàn thành show - Nhận đủ phần còn lại';
+  const tienDonate = Number(payload && payload.tienDonate) || 0;
+  const ghiChuDonate = (payload && payload.ghiChuDonate) ? String(payload.ghiChuDonate).trim() : 'Dâu rể gửi lì xì / cafe';
+  const autoLogCrewPay = Boolean(payload && payload.autoLogCrewPay);
+  const crewPayDate = (payload && payload.ngayChiTho) ? payload.ngayChiTho : payDate;
+  const showId = String(payload.showId || '');
+
+  const data = shShows.getDataRange().getValues();
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === showId) {
+      const r = data[i];
+      const tongTien = Number(r[8]) || 0;
+      const daThanhToan = Number(r[9]) || 0;
+      const conLai = Math.max(0, tongTien - daThanhToan);
+      const ngayChup = normalizeDate(r[3], tz);
+      const gioBatDau = normalizeTime(r[4], tz);
+      const gioKetThuc = normalizeTime(r[5], tz);
+      const rawDiaDiem = String(r[6] || '');
+      const rawGoi = String(r[7] || '');
+      const rawLinkMap = String(r[14] || '');
+      const rawTho = String(r[15] || '');
+      const lichChiTiet = parseScheduleList(r[17], ngayChup, gioBatDau, gioKetThuc, rawGoi, rawTho, rawDiaDiem, rawLinkMap);
+
+      const tenShowLabel = String(r[1] || '') + ' (' + ngayChup + ')';
+
+      let crewUpdated = false;
+      if (autoLogCrewPay) {
+        lichChiTiet.forEach((d, idx) => {
+          if (Number(d.chiTho) > 0 && !d.daChiTho) {
+            const crewTcId = 'TC-' + Utilities.getUuid().slice(0, 6).toUpperCase();
+            const dayTag = lichChiTiet.length > 1 ? `Ngày ${idx + 1} (${d.ngay})` : `Ngày ${d.ngay}`;
+            const crewNote = [
+              'Chi cast thợ',
+              d.thoChup ? '(' + d.thoChup + ')' : '',
+              dayTag,
+              d.goiChup ? '- ' + d.goiChup : ''
+            ].filter(Boolean).join(' ');
+
+            shThuChi.appendRow([
+              crewTcId,
+              "'" + crewPayDate,
+              'Chi',
+              'Tiền cast show',
+              Number(d.chiTho),
+              showId,
+              tenShowLabel,
+              crewNote
+            ]);
+            d.daChiTho = true;
+            crewUpdated = true;
+          }
+        });
+      }
+
+      const showPayload = {
+        id: showId,
+        tenKhach: String(r[1] || ''),
+        sdt: String(r[2] || ''),
+        ngayChup,
+        gioBatDau,
+        gioKetThuc,
+        diaDiem: rawDiaDiem,
+        goiChup: rawGoi,
+        tongTien,
+        daThanhToan: tongTien,
+        trangThai: 'Hoàn tất',
+        ghiChu: String(r[11] || ''),
+        eventId: String(r[12] || ''),
+        linkMap: rawLinkMap,
+        thoChup: rawTho,
+        sanPham: String(r[16] || ''),
+        lichChiTiet
+      };
+
+      const updatedEventId = syncCalendarEvent(showPayload);
+      shShows.getRange(i + 1, 10).setValue(tongTien);
+      shShows.getRange(i + 1, 11).setValue('Hoàn tất');
+      shShows.getRange(i + 1, 13).setValue(updatedEventId);
+      if (crewUpdated) {
+        shShows.getRange(i + 1, 18).setValue(JSON.stringify(lichChiTiet));
+      }
+
+      if (conLai > 0) {
+        const tcId = 'TC-' + Utilities.getUuid().slice(0, 6).toUpperCase();
+        shThuChi.appendRow([
+          tcId,
+          "'" + payDate,
+          'Thu',
+          'Tất toán show',
+          conLai,
+          showId,
+          tenShowLabel,
+          payNote
+        ]);
+      }
+
+      if (tienDonate > 0) {
+        const tipId = 'TC-' + Utilities.getUuid().slice(0, 6).toUpperCase();
+        shThuChi.appendRow([
+          tipId,
+          "'" + payDate,
+          'Thu',
+          'Dâu rể lì xì / Cafe / Donate',
+          tienDonate,
+          showId,
+          tenShowLabel,
+          ghiChuDonate || 'Dâu rể gửi lì xì / cafe'
+        ]);
+      }
+      break;
+    }
+  }
+
+  return getAllData();
+}
+
+function deleteShow(showId) {
+  const { shShows } = ensureSheets();
+  const data = shShows.getDataRange().getValues();
+  const cal = getTargetCalendar();
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === showId) {
+      const rawEv = String(data[i][12] || '');
+      if (rawEv) {
+        rawEv.split('||').forEach(evId => {
+          if (!evId) return;
+          try {
+            const ev = cal.getEventById(evId);
+            if (ev) ev.deleteEvent();
+          } catch (e) {}
+        });
+      }
+      shShows.deleteRow(i + 1);
+      break;
+    }
+  }
+  return getAllData();
+}
+
+function saveTransactionsBatch(payload) {
+  const { shShows, shThuChi } = ensureSheets();
+  const tz = Session.getScriptTimeZone();
+  const todayStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  const validItems = items.filter(it => Number(it.soTien) > 0);
+  if (!validItems.length) return getAllData();
+
+  let showId = payload.showId || '';
+  let tenShow = payload.tenShow || '';
+
+  if (!showId && payload.createShowFromCal && payload.calEvent && payload.calEvent.eventId) {
+    const showData = shShows.getDataRange().getValues();
+    let foundId = '';
+    for (let i = 1; i < showData.length; i++) {
+      const ids = String(showData[i][12] || '').split('||');
+      if (ids.includes(String(payload.calEvent.eventId))) {
+        foundId = String(showData[i][0]);
+        break;
+      }
+    }
+
+    if (foundId) {
+      showId = foundId;
+    } else {
+      const newShowId = 'SH-' + Utilities.getUuid().slice(0, 6).toUpperCase();
+      const ev = payload.calEvent;
+      const isPast = ev.ngayChup < todayStr;
+      const totalAmt = validItems.reduce((s, x) => s + (Number(x.soTien) || 0), 0);
+      const initMoney = payload.loai === 'Thu' ? totalAmt : 0;
+      const singleDay = [{
+        ngay: ev.ngayChup,
+        tu: ev.gioBatDau || '06:30',
+        den: ev.gioKetThuc || '13:00',
+        noiDung: '',
+        diaDiem: ev.diaDiem || '',
+        linkMap: ev.linkMap || '',
+        goiChup: '[CHỤP] Truyền thống (1 máy)',
+        thoChup: '',
+        chiTho: 0,
+        daChiTho: false
+      }];
+
+      shShows.appendRow([
+        newShowId,
+        ev.title,
+        "'",
+        "'" + ev.ngayChup,
+        "'" + (ev.gioBatDau || '06:30'),
+        "'" + (ev.gioKetThuc || '13:00'),
+        ev.diaDiem || '',
+        '[CHỤP] Truyền thống (1 máy)',
+        initMoney,
+        initMoney,
+        isPast ? 'Đã chụp' : 'Đã cọc',
+        ev.ghiChu || '',
+        ev.eventId,
+        "'" + todayStr,
+        ev.linkMap || '',
+        '',
+        '',
+        JSON.stringify(singleDay)
+      ]);
+      showId = newShowId;
+    }
+    tenShow = payload.calEvent.title + ' (' + payload.calEvent.ngayChup + ')';
+  }
+
+  let startIndex = 0;
+  if (payload.id) {
+    const tcData = shThuChi.getDataRange().getValues();
+    const first = validItems[0];
+    for (let i = 1; i < tcData.length; i++) {
+      if (String(tcData[i][0]) === String(payload.id)) {
+        shThuChi.getRange(i + 1, 1, 1, 8).setValues([[
+          payload.id,
+          "'" + payload.ngay,
+          payload.loai,
+          first.hangMuc,
+          Number(first.soTien) || 0,
+          showId,
+          tenShow,
+          first.ghiChu || ''
+        ]]);
+        startIndex = 1;
+        break;
+      }
+    }
+  }
+
+  for (let k = startIndex; k < validItems.length; k++) {
+    const it = validItems[k];
+    const id = 'TC-' + Utilities.getUuid().slice(0, 6).toUpperCase();
+    shThuChi.appendRow([
+      id,
+      "'" + payload.ngay,
+      payload.loai,
+      it.hangMuc,
+      Number(it.soTien) || 0,
+      showId,
+      tenShow,
+      it.ghiChu || ''
+    ]);
+  }
+
+  if (showId && Array.isArray(payload.markCrewPaidDays) && payload.markCrewPaidDays.length) {
+    const showData = shShows.getDataRange().getValues();
+    for (let i = 1; i < showData.length; i++) {
+      if (String(showData[i][0]) === String(showId)) {
+        const r = showData[i];
+        const days = parseScheduleList(
+          r[17],
+          normalizeDate(r[3], tz),
+          normalizeTime(r[4], tz),
+          normalizeTime(r[5], tz),
+          String(r[7] || ''),
+          String(r[15] || ''),
+          String(r[6] || ''),
+          String(r[14] || '')
+        );
+        let changed = false;
+        payload.markCrewPaidDays.forEach(idx => {
+          const n = Number(idx);
+          if (!isNaN(n) && days[n] && !days[n].daChiTho) {
+            days[n].daChiTho = true;
+            changed = true;
+          }
+        });
+        if (changed) {
+          shShows.getRange(i + 1, 18).setValue(JSON.stringify(days));
+        }
+        break;
+      }
+    }
+  }
+
+  return getAllData();
+}
+
+function deleteTransaction(txId) {
+  const { shThuChi } = ensureSheets();
+  const data = shThuChi.getDataRange().getValues();
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === txId) {
+      shThuChi.deleteRow(i + 1);
+      break;
+    }
+  }
+  return getAllData();
+}
+
+function savePackage(pkg) {
+  const { shGoi } = ensureSheets();
+  const tenGoi = String(pkg.tenGoi || '').trim();
+  const giaMacDinh = Number(pkg.giaMacDinh) || 0;
+  const sanPham = String(pkg.sanPham || '').trim();
+
+  if (pkg.id) {
+    const data = shGoi.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]) === String(pkg.id)) {
+        shGoi.getRange(i + 1, 1, 1, 4).setValues([[pkg.id, tenGoi, giaMacDinh, sanPham]]);
+        return getAllData();
+      }
+    }
+  }
+
+  const id = 'GOI-' + Utilities.getUuid().slice(0, 5).toUpperCase();
+  shGoi.appendRow([id, tenGoi, giaMacDinh, sanPham]);
+  return getAllData();
+}
+
+function deletePackage(pkgId) {
+  const { shGoi } = ensureSheets();
+  const data = shGoi.getDataRange().getValues();
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]) === String(pkgId)) {
+      shGoi.deleteRow(i + 1);
+      break;
+    }
+  }
+  return getAllData();
+}
+
+// Đồng bộ từng ngày lên Google Lịch với đúng Địa chỉ, Link Map, Gói chụp & Thợ của ngày đó
+function syncCalendarEvent(show) {
+  const cal = getTargetCalendar();
+  const oldIds = String(show.eventId || '').split('||').filter(Boolean);
+
+  if (show.trangThai === 'Hủy') {
+    oldIds.forEach(evId => {
+      try {
+        const oldEv = cal.getEventById(evId);
+        if (oldEv) oldEv.deleteEvent();
+      } catch (e) {}
+    });
+    return '';
+  }
+
+  const days = (Array.isArray(show.lichChiTiet) && show.lichChiTiet.length)
+    ? show.lichChiTiet
+    : [{
+        ngay: show.ngayChup,
+        tu: show.gioBatDau,
+        den: show.gioKetThuc,
+        noiDung: '',
+        diaDiem: show.diaDiem || '',
+        linkMap: show.linkMap || '',
+        goiChup: show.goiChup,
+        thoChup: show.thoChup
+      }];
+
+  const totalDays = days.length;
+  const conLai = Math.max(0, show.tongTien - show.daThanhToan);
+  const scheduleSummary = totalDays > 1
+    ? 'Lịch trình (' + totalDays + ' ngày):\n' + days.map((d, i) => {
+        const g = d.goiChup || show.goiChup;
+        const t = d.thoChup || show.thoChup;
+        return '  - Ngày ' + (i + 1) + ': ' + d.ngay + ' (' + d.tu + '-' + d.den + ')' +
+          (d.noiDung ? ' - ' + d.noiDung : '') +
+          (g ? ' | Gói: ' + g : '') +
+          (t ? ' | Thợ: ' + t : '') +
+          (d.diaDiem ? ' | ĐĐ: ' + d.diaDiem : '');
+      }).join('\n')
+    : '';
+
+  const newIds = [];
+
+  days.forEach((day, idx) => {
+    const start = buildDateTime(day.ngay, day.tu);
+    let end = buildDateTime(day.ngay, day.den);
+    if (end.getTime() <= start.getTime()) {
+      end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
+    }
+
+    const dayGoi = day.goiChup || show.goiChup;
+    const dayTho = day.thoChup || show.thoChup;
+    const dayTag = totalDays > 1
+      ? ` (Ngày ${idx + 1}/${totalDays}${day.noiDung ? ' - ' + day.noiDung : ''})`
+      : (day.noiDung ? ` (${day.noiDung})` : '');
+    const title = '[' + dayGoi + '] ' + show.tenKhach + dayTag + (dayTho ? ' [' + dayTho + ']' : '');
+    const loc = day.diaDiem || (idx === 0 ? show.diaDiem : '') || '';
+    const dayMap = day.linkMap || (idx === 0 ? show.linkMap : '') || '';
+
+    const desc = [
+      BRAND_NAME,
+      'Khách hàng: ' + show.tenKhach,
+      'SĐT: ' + (show.sdt || 'Chưa cập nhật'),
+      'Gói ngày này: ' + dayGoi,
+      dayTho ? 'Thợ ngày này: ' + dayTho : '',
+      loc ? 'Địa điểm ngày này: ' + loc : '',
+      dayMap ? 'Google Maps ngày này: ' + dayMap : '',
+      scheduleSummary,
+      'Tổng HĐ: ' + formatVN(show.tongTien) + ' đ',
+      'Đã thanh toán: ' + formatVN(show.daThanhToan) + ' đ',
+      'Còn lại: ' + formatVN(conLai) + ' đ',
+      'Trạng thái: ' + show.trangThai,
+      show.ghiChu ? 'Ghi chú: ' + show.ghiChu : ''
+    ].filter(Boolean).join('\n');
+
+    let syncedId = '';
+    if (oldIds[idx]) {
+      try {
+        const ev = cal.getEventById(oldIds[idx]);
+        if (ev) {
+          ev.setTitle(title);
+          ev.setTime(start, end);
+          ev.setLocation(loc);
+          ev.setDescription(desc);
+          syncedId = ev.getId();
+        }
+      } catch (e) {}
+    }
+
+    if (!syncedId) {
+      const newEv = cal.createEvent(title, start, end, {
+        location: loc,
+        description: desc
+      });
+      newEv.addPopupReminder(2880);
+      newEv.addPopupReminder(720);
+      syncedId = newEv.getId();
+    }
+
+    newIds.push(syncedId);
+  });
+
+  for (let j = totalDays; j < oldIds.length; j++) {
+    try {
+      const extraEv = cal.getEventById(oldIds[j]);
+      if (extraEv) extraEv.deleteEvent();
+    } catch (e) {}
+  }
+
+  return newIds.join('||');
+}
+
+function buildDateTime(dateStr, timeStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const [hh, mm] = (timeStr || '07:00').split(':').map(Number);
+  return new Date(y, m - 1, d, hh, mm, 0);
+}
+
+function normalizeDate(val, tz) {
+  if (!val) return '';
+  if (val instanceof Date) return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
+  return String(val).replace(/^'/, '').trim();
+}
+
+function normalizeTime(val, tz) {
+  if (!val) return '07:00';
+  if (val instanceof Date) return Utilities.formatDate(val, tz, 'HH:mm');
+  return String(val).replace(/^'/, '').trim();
+}
+
+function formatVN(n) {
+  return Number(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
